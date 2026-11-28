@@ -1,0 +1,5 @@
+# Keep shell scripts and JS free of CRLF: install.sh is executed by bash, and
+# the plugin is loaded by opencode directly.
+* text=auto
+*.sh  text eol=lf
+*.js  text eol=lf

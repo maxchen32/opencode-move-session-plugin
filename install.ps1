@@ -1,10 +1,14 @@
-# opencode-move-session-plugin installer (Windows)
-# Copies the plugin + command stub into ~/.config/opencode.
+# opencode-move-session-plugin installer (Windows) - v2 branch.
+# Copies the server plugin into opencode's config directory.
 #
-# Legacy files from the bash original or its PowerShell fork define the same
-# /move-session command and must be removed for this plugin to take over.
-# Nothing is deleted automatically: pass -RemoveLegacy to opt in, or delete
-# the files listed below yourself.
+# Requires opencode v2.0.0 or newer: the plugin uses the server-side
+# ctx.session.move API, which v1.x does not provide. For opencode v1.x use
+# the "v1" branch of this repository instead.
+#
+# Older installs shipped a commands/move-session.md stub that registered a
+# model-driven command with the same name and could shadow this plugin. It is
+# no longer installed and is listed as legacy below. Nothing is deleted
+# automatically: pass -RemoveLegacy to opt in, or delete the files yourself.
 
 param(
   [switch]$RemoveLegacy
@@ -12,18 +16,28 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
-$dest = "$env:USERPROFILE\.config\opencode"
+# Same lookup order opencode itself uses: an explicit config directory wins,
+# then the XDG base directory, then ~/.config. These are ordinary environment
+# variables, so they behave identically on Windows.
+if ($env:OPENCODE_CONFIG_DIR) {
+  $dest = $env:OPENCODE_CONFIG_DIR
+} elseif ($env:XDG_CONFIG_HOME) {
+  $dest = Join-Path $env:XDG_CONFIG_HOME "opencode"
+} else {
+  $dest = Join-Path $env:USERPROFILE ".config\opencode"
+}
 
-New-Item -ItemType Directory -Path "$dest\plugins", "$dest\commands" -Force | Out-Null
+New-Item -ItemType Directory -Path "$dest\plugins" -Force | Out-Null
 
-Copy-Item "$src\plugins\move-session.js"  "$dest\plugins\" -Force
-Copy-Item "$src\commands\move-session.md" "$dest\commands\" -Force
+Copy-Item "$src\plugins\move-session.js" "$dest\plugins\" -Force
 Write-Host "installed: $dest\plugins\move-session.js"
-Write-Host "installed: $dest\commands\move-session.md"
 
-# Legacy files from the bash original or its PowerShell fork — superseded by
-# this plugin. They are NOT removed without explicit consent (-RemoveLegacy).
+# Files from earlier versions of this plugin, its bash original, or its
+# PowerShell fork. All of them define the same /move-session command and
+# conflict with this plugin. They are NOT removed without explicit consent
+# (-RemoveLegacy).
 $legacy = @(
+  "$dest\commands\move-session.md",
   "$dest\plugins\session-env.js",
   "$dest\plugins\move-session-auto-undo.js",
   "$dest\commands\move-session.ps1"
